@@ -17,6 +17,8 @@
   barra de arriba); `Paneles` (menús de opciones, teclado en pantalla, aviso, animación al abrir); `Pantallas` (Ajustes, Buscar,
   Actividad, Capturas, Música, Bienvenida).
 - `data/`: `Consolas` (catálogo de ES-DE en assets/sistemas.json, heredado de Origami), `Biblioteca` (buscar juegos),
-  `Almacen` (ajustes y JSON en filesDir/almacen), `Portadas` (libretro-thumbnails).
+  `Almacen` (ajustes y JSON en filesDir/almacen), `Portadas` (libretro-thumbnails), `Fuentes` (todas las plataformas de imágenes:
+  libretro, Wikipedia, RetroArch, fotos incluidas y, con claves en Ajustes › Cuentas de imágenes, SteamGridDB, ScreenScraper, IGDB,
+  TheGamesDB, RAWG). El selector de imágenes vive en `Rissho.abrirSelector` y `ui/Paneles.SelectorImagenes`.
 - `emu/Lanzador.kt`: abre juegos con las reglas de ES-DE (heredado de Origami).
 - Regla de Nicolás: TODA consola (tarjeta de la cinta) y TODO juego tienen sus opciones con el botón X.

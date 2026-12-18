@@ -1,3 +1,8 @@
+## Rissho 1.0.8
+
+**Corregido**
+- El texto de «Cuentas de imágenes» ya no se corta.
+
 ## Rissho 1.0.7
 
 **Corregido**

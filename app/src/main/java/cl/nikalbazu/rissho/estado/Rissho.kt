@@ -906,7 +906,7 @@ object Rissho {
     fun menuCuentasParaFoto() = menuCuentas()
 
     private fun menuCuentas(): Menu = Menu(
-        "Cuentas de imágenes", "Sin ellas igual hay libretro, Wikipedia y RetroArch. Lo más fácil: copia la clave y usa «Pegar».",
+        "Cuentas de imágenes", "Copia la clave y usa «Pegar» en el teclado",
         CUENTAS.map { (k, nombre, ayuda) ->
             val v = almacen.prefs.getString(k, "") ?: ""
             OpcionMenu(nombre, if (v.isBlank()) "Sin conectar. $ayuda" else "Guardada (termina en ${v.takeLast(4)})", marca = if (v.isBlank()) null else "Lista", cierra = false) {
