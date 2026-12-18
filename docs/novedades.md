@@ -1,3 +1,15 @@
+## Rissho 1.0.9
+
+**Agregado: tu espacio personal**
+- A la izquierda y a la derecha del inicio hay un espacio tuyo, al estilo de iiSU y Cocoon. Llegas deslizando la pantalla, tocando las pestañas de los bordes o con ZL y ZR.
+- Puedes poner de todo: juegos, «Seguir jugando», consolas, colecciones, carpetas, imágenes, GIF animados, apps, notas y widgets. Se agrega con la pieza «Agregar».
+- Cada pieza cambia de tamaño (de 1×1 a 4×4) y de forma (redondeada, redonda, píldora, gota, hoja o recta) con X, y su contenido se acomoda solo. También puedes cambiarle el color y el estilo.
+- Modo edición: al mover una pieza, todas tiemblan y el equipo vibra para mostrar que estás editando. Con el mando: X › «Mover», flechas para moverla y A para soltarla. Con el dedo: mantén apretada una pieza y arrástrala; el botón azul de su esquina la agranda o achica. «Listo» o B termina.
+- Widgets personalizados: en Agregar › Widgets › «Crear widget» eliges qué muestra (hora, batería, horas jugadas, cantidad de juegos o racha), el estilo, el color, el tamaño y la forma, con vista previa. También hay reloj, fecha, música y «Seguir jugando» listos.
+- Colecciones y carpetas: X sobre un juego o una app › «Agregar a una colección o carpeta».
+- El espacio parte con piezas de demostración armadas con tus juegos y apps. En sus opciones puedes volver a la demostración cuando quieras.
+- En Ajustes › «Espacio personal» eliges si a ambos lados está el mismo espacio o dos distintos.
+
 ## Rissho 1.0.8
 
 **Corregido**

@@ -377,7 +377,7 @@ private fun Pistas(modifier: Modifier) {
         }
     }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        textos.forEach { Text(it, color = p.suave, fontFamily = Sora, fontSize = 12.sp) }
+        (textos + "ZL ZR tu espacio").forEach { Text(it, color = p.suave, fontFamily = Sora, fontSize = 12.sp) }
     }
 }
 

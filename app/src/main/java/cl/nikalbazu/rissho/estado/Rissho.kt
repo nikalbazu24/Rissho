@@ -149,8 +149,10 @@ object Rissho {
                 val c = almacen.consolas()
                 val s = almacen.sesiones()
                 val cs = almacen.carpetas()
+                val esp = Esp.leer()
                 withContext(Dispatchers.Main) {
                     juegos = j; datos = d; medios = m; ajustesConsola = c; sesiones = s; carpetas = cs
+                    Esp.poner(esp)
                     irAlUltimo()
                 }
             }
@@ -167,6 +169,7 @@ object Rissho {
         alcance.launch {
             while (true) {
                 horaReloj = System.currentTimeMillis()
+                Esp.actualizarBateria(app)
                 delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
             }
         }
@@ -275,6 +278,7 @@ object Rissho {
         selector?.let { manejarSelector(it, b); return }
         if (menus.isNotEmpty()) { manejarMenu(b); return }
         if (lanzando != null) { if (b == Boton.B) lanzando = null; return }
+        if (pantalla == Pantalla.INICIO && Esp.boton(b)) return
         when (pantalla) {
             Pantalla.INICIO -> inicio(b)
             Pantalla.AJUSTES -> ajustes(b)
@@ -505,6 +509,7 @@ object Rissho {
             Boton.ABAJO -> if (m.sel < m.opciones.size - 1) { menus = menus.dropLast(1) + m.copy(sel = m.sel + 1); Sonidos.tocar(S.FILA) }
             Boton.B, Boton.X -> { menus = menus.dropLast(1); Sonidos.tocar(S.VOLVER) }
             Boton.A -> elegirOpcion(menus.size - 1, m.sel)
+            Boton.IZQ, Boton.DER -> m.opciones.getOrNull(m.sel)?.cambiar?.let { it(if (b == Boton.IZQ) -1 else 1); Sonidos.tocar(S.FILA) }
             else -> Unit
         }
     }
@@ -524,7 +529,7 @@ object Rissho {
     }
 
     /** Vuelve a armar el menú de arriba (después de cambiar algo que muestra, como «Favorito: sí»). */
-    private fun rehacerMenu(nuevo: Menu) {
+    fun rehacerMenu(nuevo: Menu) {
         val sel = menus.lastOrNull()?.sel ?: 0
         menus = menus.dropLast(1) + nuevo.copy(sel = sel.coerceAtMost(nuevo.opciones.size - 1))
     }
@@ -558,6 +563,7 @@ object Rissho {
             item.app.nombre, if (item.app.esJuego) "Juego de Android" else "App",
             listOf(
                 OpcionMenu("Abrir") { abrir(item) },
+                OpcionMenu("Agregar a una carpeta del espacio", cierra = false) { abrirMenu(Esp.menuGrupos(item.clave, item.app.nombre)) },
                 OpcionMenu("Información de la app", "Ajustes de Android de esta app") {
                     try {
                         app.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${item.app.paquete}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -583,6 +589,7 @@ object Rissho {
                 avisar(if (!d.favorito) "${j.titulo} está en tus favoritos" else "${j.titulo} ya no está en favoritos", sonido = false)
                 rehacerMenu(menuItem(item))
             }
+            opciones += OpcionMenu("Agregar a una colección o carpeta", "Para tu espacio personal", cierra = false) { abrirMenu(Esp.menuGrupos(j.clave, nombreDe(j))) }
             opciones += OpcionMenu("Elegir emulador para este juego", emu ?: "No hay emulador instalado", cierra = false) { menuEmulador(j) }
             opciones += OpcionMenu("Cambiar el nombre") {
                 teclado = Teclado("Nombre de este juego", nombreDe(j)) { nuevo ->
@@ -1135,6 +1142,12 @@ object Rissho {
                 guardar { putString("tema", tema.name) }
                 Sonidos.tocar(S.CAMBIO)
             },
+            FilaAjuste("Espacio personal", if (Esp.dosLados) "Dos distintos" else "El mismo a ambos lados",
+                "Tu espacio aparece deslizando a la izquierda o a la derecha del inicio (o con ZL y ZR). Puede ser el mismo a ambos lados o dos distintos.") {
+                Esp.dosLados = !Esp.dosLados
+                guardar { putBoolean("dosLados", Esp.dosLados) }
+                Sonidos.tocar(S.CAMBIO)
+            },
             FilaAjuste("Sonidos al moverte", if (sonidos) "Sí" else "No", "Los pequeños sonidos al moverte, abrir y volver.") {
                 sonidos = !sonidos
                 Sonidos.activos = sonidos
@@ -1307,6 +1320,9 @@ object Rissho {
     }
 
     // ---------- Música ----------
+
+    /** Pausa o sigue la música de fondo (la pieza «Música» del espacio). */
+    fun alternarMusica() = musica(Boton.A)
 
     private fun musica(b: Boton) {
         when (b) {

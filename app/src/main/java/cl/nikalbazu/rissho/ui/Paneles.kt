@@ -54,9 +54,15 @@ fun Menus() {
     val menus = Rissho.menus
     if (menus.isEmpty()) return
     val p = LocalPaleta.current
-    Box(Modifier.fillMaxSize().background(Color(0x55101430)).toque { Rissho.boton(cl.nikalbazu.rissho.estado.Boton.B) }, contentAlignment = Alignment.Center) {
-        val nivel = menus.size - 1
-        PanelMenu(menus[nivel], nivel)
+    val nivel = menus.size - 1
+    val m = menus[nivel]
+    // Los menús de una pieza del espacio van a un lado, para ver cómo cambia la pieza mientras eliges.
+    Box(
+        Modifier.fillMaxSize().background(Color(if (m.lado == 0) 0x55101430 else 0x22101430)).toque { Rissho.boton(cl.nikalbazu.rissho.estado.Boton.B) }
+            .padding(horizontal = if (m.lado == 0) 0.dp else 48.dp),
+        contentAlignment = when (m.lado) { -1 -> Alignment.CenterStart; 1 -> Alignment.CenterEnd; else -> Alignment.Center },
+    ) {
+        PanelMenu(m, nivel)
     }
     if (p.noche) Unit
 }
@@ -75,7 +81,7 @@ private fun PanelMenu(m: Menu, nivel: Int) {
         else if (y + with(densidad) { 58.dp.toPx() }.toInt() > scroll.value + alto) scroll.animateScrollTo(y - alto + with(densidad) { 58.dp.toPx() }.toInt())
     }
     Column(
-        Modifier.width(440.dp).shadow(30.dp, forma, ambientColor = p.sombra, spotColor = p.sombra).background(p.vidrio, forma).toque { }.padding(22.dp),
+        Modifier.width(if (m.opciones.any { it.cambiar != null }) 520.dp else 440.dp).shadow(30.dp, forma, ambientColor = p.sombra, spotColor = p.sombra).background(p.vidrio, forma).toque { }.padding(22.dp),
     ) {
         Text(m.titulo, Modifier.padding(start = 10.dp, end = 10.dp), color = p.tinta, fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         m.subtitulo?.let { Text(it, Modifier.padding(start = 10.dp, top = 2.dp), color = p.suave, fontFamily = Sora, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -94,13 +100,16 @@ private fun PanelMenu(m: Menu, nivel: Int) {
                             Text(it, color = if (sel) Color(0xD9FFFFFF) else p.suave, fontFamily = Sora, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    o.marca?.let {
+                    val cambiar = o.cambiar
+                    if (cambiar != null) {
+                        ValorConFlechas(o.marca ?: "", null, sel, { cambiar(-1) }, { cambiar(1) })
+                    } else o.marca?.let {
                         Text(it, Modifier.padding(start = 10.dp), color = if (sel) Color.White else Azul, fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     }
                 }
             }
         }
-        Text("A elegir    B volver", Modifier.padding(start = 10.dp, top = 12.dp), color = p.suave, fontFamily = Sora, fontSize = 12.sp)
+        Text(if (m.opciones.any { it.cambiar != null }) "▲ ▼ elegir    ◀ ▶ cambiar    B volver" else "A elegir    B volver", Modifier.padding(start = 10.dp, top = 12.dp), color = p.suave, fontFamily = Sora, fontSize = 12.sp)
     }
 }
 

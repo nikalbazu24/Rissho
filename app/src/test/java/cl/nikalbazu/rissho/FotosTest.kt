@@ -12,6 +12,8 @@ import cl.nikalbazu.rissho.data.Juego
 import cl.nikalbazu.rissho.data.CarpetaJuegos
 import cl.nikalbazu.rissho.data.Sesion
 import cl.nikalbazu.rissho.estado.Boton
+import cl.nikalbazu.rissho.estado.Esp
+import cl.nikalbazu.rissho.estado.Pagina
 import cl.nikalbazu.rissho.estado.Pantalla
 import cl.nikalbazu.rissho.estado.Rissho
 import cl.nikalbazu.rissho.estado.Tema
@@ -78,6 +80,9 @@ class FotosTest {
         Rissho.menus = emptyList()
         Rissho.teclado = null
         Rissho.selector = null
+        Esp.espacios = emptyMap(); Esp.grupos = emptyList(); Esp.pagina = Pagina.INICIO; Esp.dosLados = false
+        Esp.edicion = false; Esp.tomada = null; Esp.catalogo = null; Esp.creador = null; Esp.abierto = null
+        Esp.foco = emptyMap(); Esp.desde = emptyMap(); Esp.bateria = 82
         Rissho.trabajo = null
         Rissho.ci = 2
         Rissho.zona = Zona.JUEGOS
@@ -151,4 +156,18 @@ class FotosTest {
     }
 
     @Test fun cuentas() { Rissho.pantalla = Pantalla.AJUSTES; Rissho.abrirMenu(Rissho.menuCuentasParaFoto()); foto("19_cuentas") }
+
+    @Test fun espacio() { Esp.ir(Pagina.IZQ); foto("20_espacio") }
+
+    @Test fun espacio_noche_derecha() { Rissho.tema = Tema.NOCHE; Esp.dosLados = true; Esp.ir(Pagina.DER); foto("21_espacio_derecha_noche") }
+
+    @Test fun espacio_edicion() { Esp.ir(Pagina.IZQ); Esp.empezarEdicion("A", Esp.focoDe("A"), true); Rissho.aviso = null; foto("22_espacio_edicion") }
+
+    @Test fun espacio_opciones() { Esp.ir(Pagina.IZQ); Rissho.boton(Boton.DER); Rissho.boton(Boton.X); Rissho.boton(Boton.ABAJO); foto("23_espacio_opciones_pieza") }
+
+    @Test fun espacio_catalogo() { Esp.ir(Pagina.IZQ); Esp.catalogo = cl.nikalbazu.rissho.estado.Catalogo(5, 1); foto("24_espacio_agregar") }
+
+    @Test fun espacio_crear_widget() { Esp.ir(Pagina.IZQ); Esp.creador = cl.nikalbazu.rissho.estado.Creador(sel = 1); foto("25_espacio_crear_widget") }
+
+    @Test fun espacio_coleccion() { Esp.ir(Pagina.IZQ); Esp.abierto = cl.nikalbazu.rissho.estado.Abierto(Esp.grupos.first { !it.carpeta }.id, 1); foto("26_espacio_coleccion") }
 }

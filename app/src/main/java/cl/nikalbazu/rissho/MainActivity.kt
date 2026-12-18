@@ -114,6 +114,8 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_BUTTON_Y -> Boton.Y
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_PAGE_UP -> Boton.L
             KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_PAGE_DOWN -> Boton.R
+            KeyEvent.KEYCODE_BUTTON_L2 -> Boton.ZL
+            KeyEvent.KEYCODE_BUTTON_R2 -> Boton.ZR
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> Boton.START
             KeyEvent.KEYCODE_BUTTON_SELECT -> Boton.SELECT
             // Desde un teclado de verdad (para probar en un teléfono o un PC): Q y E cambian de consola, X e Y como el mando.
@@ -121,6 +123,9 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_E -> if (!deMando && !escribiendo()) Boton.R else null
             KeyEvent.KEYCODE_X -> if (!deMando && !escribiendo()) Boton.X else null
             KeyEvent.KEYCODE_Y -> if (!deMando && !escribiendo()) Boton.Y else null
+            // Z y C hacen de ZL y ZR (ir al espacio personal).
+            KeyEvent.KEYCODE_Z -> if (!deMando && !escribiendo()) Boton.ZL else null
+            KeyEvent.KEYCODE_C -> if (!deMando && !escribiendo()) Boton.ZR else null
             else -> null
         }
     }
@@ -139,7 +144,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         val b = traducir(event.keyCode, deMando) ?: return super.dispatchKeyEvent(event)
+        if (b == Boton.ZL || b == Boton.ZR) ultimoGatilloTecla = SystemClock.uptimeMillis()
         if (event.action == KeyEvent.ACTION_DOWN) {
+            if ((b == Boton.ZL || b == Boton.ZR) && event.repeatCount > 0) return true
             if (event.repeatCount > 0) {
                 // Mantener una flecha recorre la lista, pero sin pasar volando.
                 if (b !in setOf(Boton.ARRIBA, Boton.ABAJO, Boton.IZQ, Boton.DER)) return true
@@ -168,8 +175,22 @@ class MainActivity : ComponentActivity() {
         manejador.removeCallbacks(repetir)
     }
 
+    // Gatillos analógicos (ZL y ZR): algunos mandos los mandan como eje y no como tecla.
+    private var ultimoGatilloTecla = 0L
+    private var zlApretado = false
+    private var zrApretado = false
+
+    private fun gatillos(event: MotionEvent) {
+        val l = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
+        val r = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
+        val porTecla = SystemClock.uptimeMillis() - ultimoGatilloTecla < 600L
+        if (l > 0.6f && !zlApretado) { zlApretado = true; if (!porTecla) Rissho.boton(Boton.ZL) } else if (l < 0.3f) zlApretado = false
+        if (r > 0.6f && !zrApretado) { zrApretado = true; if (!porTecla) Rissho.boton(Boton.ZR) } else if (r < 0.3f) zrApretado = false
+    }
+
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if ((event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.isFromSource(InputDevice.SOURCE_GAMEPAD)) && event.action == MotionEvent.ACTION_MOVE) {
+            gatillos(event)
             val hx = event.getAxisValue(MotionEvent.AXIS_HAT_X)
             val hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
             val x = if (abs(hx) > 0.5f) hx else event.getAxisValue(MotionEvent.AXIS_X)

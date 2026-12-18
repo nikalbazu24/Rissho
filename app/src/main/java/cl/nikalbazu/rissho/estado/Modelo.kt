@@ -4,7 +4,7 @@ import cl.nikalbazu.rissho.data.Juego
 import cl.nikalbazu.rissho.emu.App
 
 /** Los botones del mando (o del teclado) ya traducidos. */
-enum class Boton { ARRIBA, ABAJO, IZQ, DER, A, B, X, Y, L, R, START, SELECT }
+enum class Boton { ARRIBA, ABAJO, IZQ, DER, A, B, X, Y, L, R, ZL, ZR, START, SELECT }
 
 enum class Pantalla { BIENVENIDA, INICIO, AJUSTES, BUSCAR, ACTIVIDAD, CAPTURAS, MUSICA }
 
@@ -56,9 +56,12 @@ data class OpcionMenu(
     /** Si es false, elegirla deja el menú abierto (para submenús o ajustes que se cambian ahí mismo). */
     val cierra: Boolean = true,
     val accion: (() -> Unit)? = null,
+    /** Para opciones con valor («Tamaño: 2 × 2»): ◀ ▶ lo cambian sin cerrar el menú. */
+    val cambiar: ((Int) -> Unit)? = null,
 )
 
-data class Menu(val titulo: String, val subtitulo: String? = null, val opciones: List<OpcionMenu>, val sel: Int = 0)
+/** [lado]: 0 al centro, -1 pegado a la izquierda, 1 a la derecha (para ver la pieza que se está cambiando). */
+data class Menu(val titulo: String, val subtitulo: String? = null, val opciones: List<OpcionMenu>, val sel: Int = 0, val lado: Int = 0)
 
 /** Teclado en pantalla para escribir con el mando. */
 data class Teclado(val titulo: String, val texto: String, val fila: Int = 1, val col: Int = 0, val max: Int = 40, val alListo: (String) -> Unit)

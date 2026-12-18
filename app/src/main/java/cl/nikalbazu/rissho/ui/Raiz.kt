@@ -27,7 +27,7 @@ fun Raiz() {
                     label = "pantalla",
                 ) { pantalla ->
                     when (pantalla) {
-                        Pantalla.INICIO -> Inicio(ancho, alto)
+                        Pantalla.INICIO -> Paginas(ancho, alto)
                         Pantalla.AJUSTES -> Ajustes(ancho)
                         Pantalla.BUSCAR -> Buscar(ancho)
                         Pantalla.ACTIVIDAD -> Actividad(ancho)
@@ -36,6 +36,7 @@ fun Raiz() {
                         Pantalla.BIENVENIDA -> Bienvenida(ancho)
                     }
                 }
+                EspacioPaneles()
                 Menus()
                 SelectorImagenes()
                 TecladoFlotante()

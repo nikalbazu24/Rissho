@@ -16,6 +16,10 @@ class Almacen(ctx: Context) {
     val prefs: SharedPreferences = app.getSharedPreferences("rissho", Context.MODE_PRIVATE)
     private val carpeta = File(app.filesDir, "almacen").apply { mkdirs() }
 
+    /** Para otras partes de Rissho (el espacio personal) que guardan su propio JSON. */
+    fun leerTexto(nombre: String): String? = leer(nombre)
+    fun escribirTexto(nombre: String, texto: String) = escribir(nombre, texto)
+
     private fun leer(nombre: String): String? = try {
         File(carpeta, nombre).takeIf { it.exists() }?.readText()
     } catch (_: Exception) { null }
