@@ -39,7 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -129,9 +129,10 @@ private fun TarjetaConsola(c: Categoria, modifier: Modifier, activo: Boolean, el
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(c.color)), contentAlignment = Alignment.Center) {
                 val img = c.imagen
-                if (img != null) {
-                    AsyncImage(
-                        model = java.io.File(img), contentDescription = c.nombre,
+                val dibujo = remember(img) { img?.let { imagenLocal(it, 360) } }
+                if (dibujo != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = dibujo, contentDescription = c.nombre,
                         modifier = if (c.llena) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(10.dp),
                         contentScale = if (c.llena) ContentScale.Crop else ContentScale.Fit,
                     )
@@ -447,3 +448,14 @@ private fun BarraSuperior(ancho: Dp) {
         }
     }
 }
+
+
+/** Lee una imagen guardada en el teléfono, achicada a [lado] px, para que la tarjeta la muestre al tiro. */
+internal fun imagenLocal(ruta: String, lado: Int): androidx.compose.ui.graphics.ImageBitmap? = try {
+    val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(ruta, o)
+    var paso = 1
+    while (o.outWidth / (paso * 2) >= lado && o.outHeight / (paso * 2) >= lado) paso *= 2
+    android.graphics.BitmapFactory.decodeFile(ruta, android.graphics.BitmapFactory.Options().apply { inSampleSize = paso })
+        ?.asImageBitmap()
+} catch (_: Throwable) { null }

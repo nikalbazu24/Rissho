@@ -1,4 +1,10 @@
-## Rissho 1.0.5
+## Rissho 1.0.7
+
+**Corregido**
+- La imagen propia de cada tarjeta aparece al tiro, sin esperar.
+- El selector de imágenes tiene fondo firme, para ver bien las miniaturas.
+
+## Rissho 1.0.6
 
 **Agregado: imágenes desde las plataformas de scraping**
 - Cada juego (botón X) tiene «Cambiar la portada» y «Cambiar la imagen grande». Se abre un selector que busca a la vez en libretro (todas las regiones), Wikipedia y, si las conectas, SteamGridDB, ScreenScraper, IGDB, TheGamesDB y RAWG. Las imágenes van apareciendo a medida que llegan.

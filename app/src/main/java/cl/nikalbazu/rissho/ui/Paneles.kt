@@ -200,7 +200,7 @@ fun SelectorImagenes() {
         is cl.nikalbazu.rissho.estado.Destino.DeTarjeta -> 1f
     }
     Box(Modifier.fillMaxSize().background(Color(0x66101430)).toque { Rissho.boton(cl.nikalbazu.rissho.estado.Boton.B) }, contentAlignment = Alignment.Center) {
-        Column(Modifier.width(1120.dp).height(640.dp).shadow(30.dp, forma, ambientColor = p.sombra, spotColor = p.sombra).background(p.vidrio, forma).toque { }.padding(26.dp)) {
+        Column(Modifier.width(1120.dp).height(640.dp).shadow(30.dp, forma, ambientColor = p.sombra, spotColor = p.sombra).background(p.fondo, forma).toque { }.padding(26.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(s.titulo, color = p.tinta, fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 26.sp)
                 Spacer(Modifier.width(14.dp))

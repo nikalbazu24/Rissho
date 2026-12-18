@@ -77,6 +77,7 @@ class FotosTest {
         Rissho.vista = Vista.FILA
         Rissho.menus = emptyList()
         Rissho.teclado = null
+        Rissho.selector = null
         Rissho.trabajo = null
         Rissho.ci = 2
         Rissho.zona = Zona.JUEGOS
