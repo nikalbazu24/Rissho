@@ -38,10 +38,28 @@ jobs:
           set -o pipefail
           gradle :app:assembleRelease --no-daemon 2>&1 | tee compilar.log
 
+      # Fotos de las pantallas: solo si el mensaje del commit dice [fotos]. Quedan en el borrador «fotos» (zip).
+      - name: Sacar fotos de las pantallas
+        if: contains(github.event.head_commit.message, '[fotos]') || github.event_name == 'workflow_dispatch'
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --no-daemon 2>&1 | tee fotos.log
+
+      - name: Guardar las fotos
+        if: always() && (contains(github.event.head_commit.message, '[fotos]') || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ls app/capturas/*.png >/dev/null 2>&1; then
+            (cd app && zip -qr "../Fotos-v$VERSION.zip" capturas)
+            gh release delete fotos --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+            gh release create fotos "Fotos-v$VERSION.zip" --draft --title "Fotos de pantallas" --notes "Solo para revisar el diseño." -R "$GITHUB_REPOSITORY"
+          fi
+
       - name: Mostrar errores
         if: failure()
         run: |
-          grep -E "^e: |What went wrong|error:" -A3 compilar.log | head -120 | while IFS= read -r l; do echo "::error::${l}"; done
+          cat compilar.log fotos.log 2>/dev/null | grep -E "^e: |What went wrong|error:|FAILED|Exception" -A3 | head -150 | while IFS= read -r l; do echo "::error::${l}"; done
 
       - name: Nombrar el APK
         run: cp app/build/outputs/apk/release/app-release.apk "Rissho-v$VERSION.apk"
