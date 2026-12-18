@@ -223,7 +223,7 @@ fun Portada(item: Item, modifier: Modifier, radio: Dp, ancha: Boolean = false, c
             }
             is Item.DeJuego -> {
                 val modelo = if (ancha) modeloArte(item) else modeloPortada(item)
-                Relleno(item, conTitulo && modelo == null)
+                Relleno(item, conTitulo && !ancha && modelo == null)
                 if (modelo != null) AsyncImage(model = modelo, contentDescription = item.titulo, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         }

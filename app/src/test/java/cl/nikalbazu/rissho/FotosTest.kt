@@ -117,5 +117,9 @@ class FotosTest {
 
     @Test fun musica() { Rissho.pantalla = Pantalla.MUSICA; foto("13_musica") }
 
+    @Test fun sin_juegos() { Rissho.juegos = emptyList(); Rissho.datos = emptyMap(); Rissho.carpetas = emptyList(); Rissho.ci = 0; foto("15_sin_juegos") }
+
+    @Test fun menu_color() { Rissho.zona = Zona.CONSOLAS; Rissho.boton(Boton.X); repeat(3) { Rissho.boton(Boton.ABAJO) }; Rissho.boton(Boton.A); foto("16_menu_color") }
+
     @Test fun dock() { Rissho.zona = Zona.DOCK; Rissho.di = 1; Rissho.tema = Tema.NOCHE; foto("14_dock_noche") }
 }

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -155,7 +156,7 @@ private fun Fila(cat: Categoria, areaAncho: Dp) {
                 val sel = i == pos
                 val alza by animateDpAsState(if (sel) 16.dp else 24.dp, tween(220), label = "alza")
                 Column(Modifier.offset(12.dp + ((i - desplazo) * 184f).dp, alza).width(160.dp).toque { tocar(cat, i) }) {
-                    Portada(it, Modifier.size(160.dp).anillo(sel && activa, 32.dp), 32.dp)
+                    Portada(it, Modifier.size(160.dp).anillo(sel && activa, 32.dp), 32.dp, conTitulo = false)
                     Text(
                         it.titulo, Modifier.padding(top = 8.dp, start = 4.dp), color = p.tinta, fontFamily = Fredoka,
                         fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, fontSize = 16.sp, lineHeight = 18.sp,
@@ -395,10 +396,16 @@ private fun BarraSuperior(ancho: Dp) {
             }
         }
     }
-    if (enDock) Text(
-        Rissho.DOCK[Rissho.di], Modifier.fillMaxWidth().offset(0.dp, 76.dp), color = Azul, fontFamily = Fredoka,
-        fontWeight = FontWeight.SemiBold, fontSize = 13.sp, textAlign = TextAlign.Center,
-    )
+    if (enDock) Row(Modifier.fillMaxWidth().offset(0.dp, 78.dp), horizontalArrangement = Arrangement.Center) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (i in Trazos.DOCK.indices) Box(Modifier.width(46.dp).height(20.dp), contentAlignment = Alignment.Center) {
+                if (i == Rissho.di) Text(
+                    Rissho.DOCK[i], Modifier.wrapContentWidth(unbounded = true), color = Azul, fontFamily = Fredoka,
+                    fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1,
+                )
+            }
+        }
+    }
 
     // Estado: fecha, batería y hora.
     val hora = Rissho.horaReloj
@@ -427,5 +434,4 @@ private fun BarraSuperior(ancho: Dp) {
                 color = p.suave, fontFamily = Sora, fontSize = 13.sp)
         }
     }
-    if (ancho < 0.dp) Unit
 }

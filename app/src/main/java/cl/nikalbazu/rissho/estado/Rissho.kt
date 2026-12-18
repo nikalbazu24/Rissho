@@ -225,6 +225,7 @@ object Rissho {
                 if (aj.color != 0L) Consolas.tintaPara(color) else consola.tinta, TipoCategoria.CONSOLA, ordenados.map(::itemDe),
             )
         }
+        if (juegos.isEmpty()) salida.add(0, Categoria("vacia", "Tus juegos", "+", 0xFF2F6BFF, 0xFFFFFFFF, TipoCategoria.VACIA, emptyList()))
         val listaApps = if (soloJuegosEnApps) apps.filter { it.esJuego } else apps
         salida += Categoria("apps", "Apps", "Apps", 0xFF5B6880, 0xFFFFFFFF, TipoCategoria.APPS, listaApps.map { Item.DeApp(it) })
         return salida
@@ -523,6 +524,7 @@ object Rissho {
     fun horas(segundos: Long): String = when {
         segundos <= 0 -> "Sin jugar"
         segundos < 3600 -> "${(segundos / 60).coerceAtLeast(1)} min jugados"
+        (segundos % 3600) / 60 == 0L -> "${segundos / 3600} h jugadas"
         else -> "${segundos / 3600} h ${(segundos % 3600) / 60} min jugadas"
     }
 
@@ -635,6 +637,10 @@ object Rissho {
     fun opcionesCategoria(c: Categoria) { abrirMenu(menuCategoria(c)) }
 
     private fun menuCategoria(c: Categoria): Menu = when (c.tipo) {
+        TipoCategoria.VACIA -> Menu("Tus juegos", "Todavía no hay juegos", listOf(
+            OpcionMenu("Elegir carpeta de juegos", "Se abre el selector de Android") { elegirCarpeta() },
+            OpcionMenu("Cerrar"),
+        ))
         TipoCategoria.RECIENTES -> Menu("Recientes", "Los últimos juegos que abriste", listOf(
             OpcionMenu("Limpiar la lista", "Tus horas jugadas no se borran") {
                 recientesDesde = System.currentTimeMillis()

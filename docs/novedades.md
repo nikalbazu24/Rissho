@@ -1,3 +1,13 @@
+## Rissho 1.0.3
+
+**Corregido**
+- Las portadas de relleno ya no muestran el nombre dos veces en la fila de portadas.
+- Las horas se leen más limpias («40 h jugadas» en vez de «40 h 0 min jugadas»).
+- El nombre del botón de arriba aparece justo debajo del botón elegido.
+
+**Agregado**
+- Si todavía no hay juegos, la cinta parte con la tarjeta «Tus juegos» para elegir la carpeta (también con X).
+
 ## Rissho: la primera versión
 
 Rissho es un frontend nuevo para consolas Android de una pantalla (Odin 2 Portal y parecidas). Junta lo mejor de los bocetos «Plaza» y «Cinta»: tarjetas de consola en una cinta, tus juegos en fila, cuadrícula o lista, y una tarjeta con el detalle del juego.

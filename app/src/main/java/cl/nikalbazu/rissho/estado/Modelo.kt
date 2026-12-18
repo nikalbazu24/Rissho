@@ -15,7 +15,7 @@ enum class Vista(val texto: String) { FILA("Fila de portadas"), CUADRICULA("Cuad
 
 enum class Tema(val texto: String) { AUTO("Automático según la hora"), DIA("Día"), NOCHE("Noche") }
 
-enum class TipoCategoria { RECIENTES, FAVORITOS, CONSOLA, APPS }
+enum class TipoCategoria { VACIA, RECIENTES, FAVORITOS, CONSOLA, APPS }
 
 /** Algo que se puede abrir desde el inicio: un juego o una app. */
 sealed interface Item {
