@@ -18,7 +18,10 @@ import cl.nikalbazu.rissho.data.CarpetaJuegos
 import cl.nikalbazu.rissho.data.Consolas
 import cl.nikalbazu.rissho.data.DatosJuego
 import cl.nikalbazu.rissho.data.Juego
+import cl.nikalbazu.rissho.data.Fuentes
+import cl.nikalbazu.rissho.data.ImagenWeb
 import cl.nikalbazu.rissho.data.Medios
+import cl.nikalbazu.rissho.data.TipoImagen
 import cl.nikalbazu.rissho.data.Orden
 import cl.nikalbazu.rissho.data.Portadas
 import cl.nikalbazu.rissho.data.Sesion
@@ -35,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Calendar
 
 /**
@@ -83,6 +87,11 @@ object Rissho {
     /** Columnas de la cuadrícula (las pone la interfaz según el ancho de la pantalla). */
     var columnas = 3
     var menus by mutableStateOf<List<Menu>>(emptyList())
+    var selector by mutableStateOf<Selector?>(null)
+    private var selectorToken = 0
+    /** Columnas del selector de imágenes (las pone la interfaz). */
+    var columnasSelector = 5
+    var pedirImagen: ((Uri?) -> Unit) -> Unit = {}
     var teclado by mutableStateOf<Teclado?>(null)
     var aviso by mutableStateOf<String?>(null)
     var lanzando by mutableStateOf<Item?>(null)
@@ -228,7 +237,17 @@ object Rissho {
         if (juegos.isEmpty()) salida.add(0, Categoria("vacia", "Tus juegos", "+", 0xFF2F6BFF, 0xFFFFFFFF, TipoCategoria.VACIA, emptyList()))
         val listaApps = if (soloJuegosEnApps) apps.filter { it.esJuego } else apps
         salida += Categoria("apps", "Apps", "Apps", 0xFF5B6880, 0xFFFFFFFF, TipoCategoria.APPS, listaApps.map { Item.DeApp(it) })
-        return salida
+        return salida.map(::conAjustes)
+    }
+
+    /** Color e imagen propios de una tarjeta (sirve para consolas, Recientes, Favoritos y Apps). */
+    private fun conAjustes(c: Categoria): Categoria {
+        val aj = ajustesConsola[c.id] ?: return c
+        val color = aj.color.takeIf { it != 0L }
+        return c.copy(
+            color = color ?: c.color, tinta = if (color != null) Consolas.tintaPara(color) else c.tinta,
+            imagen = aj.imagen?.takeIf { File(it).exists() }, llena = aj.imagenLlena,
+        )
     }
 
     val categoria: Categoria? get() = categorias.getOrNull(ci.coerceIn(0, (categorias.size - 1).coerceAtLeast(0)))
@@ -253,6 +272,7 @@ object Rissho {
 
     fun boton(b: Boton) {
         teclado?.let { manejarTeclado(it, b); return }
+        selector?.let { manejarSelector(it, b); return }
         if (menus.isNotEmpty()) { manejarMenu(b); return }
         if (lanzando != null) { if (b == Boton.B) lanzando = null; return }
         when (pantalla) {
@@ -269,7 +289,7 @@ object Rissho {
     /** Letras escritas con un teclado físico (en el buscador o el teclado en pantalla). */
     fun escribir(c: Char) {
         val t = teclado
-        if (t != null) { teclado = t.copy(texto = (t.texto + c).take(40)); return }
+        if (t != null) { teclado = t.copy(texto = (t.texto + c).take(t.max)); return }
         if (pantalla == Pantalla.BUSCAR) { busqueda = (busqueda + c).take(40); buscarSel = 0 }
     }
 
@@ -570,7 +590,9 @@ object Rissho {
                     cambiarDatos(j.clave) { it.copy(nombre = limpio.takeIf { s -> s.isNotEmpty() && s != j.titulo }) }
                 }
             }
-            opciones += OpcionMenu("Buscar su portada de nuevo", "La baja otra vez de internet") { reportada(j) }
+            opciones += OpcionMenu("Cambiar la portada", "Elige entre libretro, Wikipedia y tus plataformas de imágenes") { abrirSelector(Destino.DeJuego(j.clave, TipoImagen.PORTADA)) }
+            opciones += OpcionMenu("Cambiar la imagen grande", "La de la tarjeta de detalle") { abrirSelector(Destino.DeJuego(j.clave, TipoImagen.ARTE)) }
+            opciones += OpcionMenu("Volver a las imágenes automáticas", "Borra las elegidas y las baja de nuevo") { reportada(j) }
             opciones += OpcionMenu(if (d.oculto) "Mostrar este juego" else "Ocultar este juego", if (d.oculto) null else "Lo recuperas en las opciones de su consola") {
                 cambiarDatos(j.clave) { it.copy(oculto = !it.oculto) }
                 avisar(if (!d.oculto) "${j.titulo} quedó oculto" else "${j.titulo} se ve de nuevo", sonido = false)
@@ -596,6 +618,7 @@ object Rissho {
     private fun reportada(j: Juego) {
         alcance.launch {
             Portadas.olvidar(app, j)
+            medios[j.clave]?.let { m -> listOfNotNull(m.portada, m.arte).filter { it.contains("-p-") || it.contains("-a-") }.forEach { File(it).delete() } }
             medios = medios - j.clave
             sinPortada -= j.clave
             val consola = Consolas.porId(j.consolaId) ?: return@launch
@@ -636,19 +659,29 @@ object Rissho {
     /** Opciones de una tarjeta de la cinta (botón X sobre la consola, Recientes, Favoritos o Apps). */
     fun opcionesCategoria(c: Categoria) { abrirMenu(menuCategoria(c)) }
 
+    /** Opciones de imagen y color que tiene TODA tarjeta de la cinta. */
+    private fun opcionesTarjeta(c: Categoria, conColor: Boolean): List<OpcionMenu> = listOfNotNull(
+        OpcionMenu("Cambiar la imagen de la tarjeta", if (c.imagen != null) "Tiene una imagen propia" else "Íconos, fotos y logos de las plataformas de imágenes") {
+            abrirSelector(Destino.DeTarjeta(c.id))
+        },
+        if (c.imagen != null) OpcionMenu("Ajuste de la imagen", if (c.llena) "Llena toda la tarjeta" else "Centrada sobre el color", cierra = false) {
+            cambiarConsola(c.id) { it.copy(imagenLlena = !it.imagenLlena) }
+            rehacerMenu(menuCategoria(categorias.firstOrNull { it.id == c.id } ?: c))
+        } else null,
+        if (conColor) OpcionMenu("Cambiar el color", cierra = false) { menuColor(c) } else null,
+    )
+
     private fun menuCategoria(c: Categoria): Menu = when (c.tipo) {
         TipoCategoria.VACIA -> Menu("Tus juegos", "Todavía no hay juegos", listOf(
             OpcionMenu("Elegir carpeta de juegos", "Se abre el selector de Android") { elegirCarpeta() },
-            OpcionMenu("Cerrar"),
-        ))
+        ) + opcionesTarjeta(c, true) + OpcionMenu("Cerrar"))
         TipoCategoria.RECIENTES -> Menu("Recientes", "Los últimos juegos que abriste", listOf(
             OpcionMenu("Limpiar la lista", "Tus horas jugadas no se borran") {
                 recientesDesde = System.currentTimeMillis()
                 guardar { putLong("recientesDesde", recientesDesde) }
                 avisar("La lista de recientes quedó vacía", sonido = false)
             },
-            OpcionMenu("Cerrar"),
-        ))
+        ) + opcionesTarjeta(c, true) + OpcionMenu("Cerrar"))
         TipoCategoria.FAVORITOS -> Menu("Favoritos", "${c.items.size} juegos", listOf(
             OpcionMenu("Quitar todos los favoritos") {
                 datos = datos.mapValues { (_, d) -> d.copy(favorito = false) }
@@ -656,8 +689,7 @@ object Rissho {
                 alcance.launch(Dispatchers.IO) { almacen.guardarDatos(d) }
                 avisar("Ya no hay favoritos", sonido = false)
             },
-            OpcionMenu("Cerrar"),
-        ))
+        ) + opcionesTarjeta(c, true) + OpcionMenu("Cerrar"))
         TipoCategoria.APPS -> Menu("Apps", "${c.items.size} apps", listOf(
             OpcionMenu(if (soloJuegosEnApps) "Mostrar todas las apps" else "Mostrar solo juegos de Android", cierra = false) {
                 soloJuegosEnApps = !soloJuegosEnApps
@@ -665,8 +697,7 @@ object Rissho {
                 rehacerMenu(menuCategoria(c))
             },
             OpcionMenu("Actualizar la lista") { alcance.launch { cargarApps(); avisar("Lista de apps al día", sonido = false) } },
-            OpcionMenu("Cerrar"),
-        ))
+        ) + opcionesTarjeta(c, true) + OpcionMenu("Cerrar"))
         TipoCategoria.CONSOLA -> {
             val consola = Consolas.porId(c.id)
             val aj = ajustesConsola[c.id] ?: AjustesConsola()
@@ -680,12 +711,12 @@ object Rissho {
                         cambiarConsola(c.id) { it.copy(nombre = nuevo.trim().takeIf { s -> s.isNotEmpty() && s != consola?.bonito }) }
                     }
                 },
-                OpcionMenu("Cambiar el color", cierra = false) { menuColor(c) },
+            ) + opcionesTarjeta(c, true) + listOfNotNull(
                 OpcionMenu("Buscar juegos de nuevo en esta consola") { escanear(soloConsola = c.id) },
                 OpcionMenu("Descargar las portadas que faltan") { descargarPortadas(soloConsola = c.id) },
                 if (ocultos > 0) OpcionMenu(if (aj.verOcultos) "Esconder los juegos ocultos" else "Ver los juegos ocultos ($ocultos)", cierra = false) {
                     cambiarConsola(c.id) { it.copy(verOcultos = !it.verOcultos) }
-                    rehacerMenu(menuCategoria(c))
+                    rehacerMenu(menuCategoria(categorias.firstOrNull { it.id == c.id } ?: c))
                 } else null,
                 OpcionMenu("Esconder esta consola", "La recuperas en Ajustes, en «Consolas escondidas»") {
                     cambiarConsola(c.id) { it.copy(oculta = true) }
@@ -721,16 +752,197 @@ object Rissho {
         } + OpcionMenu("Volver", cierra = false) { menus = menus.dropLast(1) }))
     }
 
+    // ---------- Selector de imágenes ----------
+
+    const val ARCHIVO = "rissho:archivo"
+    const val QUITAR = "rissho:quitar"
+
+    /** Abre el selector y pide imágenes a todas las plataformas a la vez; van apareciendo a medida que responden. */
+    fun abrirSelector(d: Destino) {
+        val c = Fuentes.claves(almacen.prefs)
+        val titulo: String
+        val sub: String
+        val busquedas: List<Fuentes.Busqueda>
+        when (d) {
+            is Destino.DeJuego -> {
+                val j = juegos.firstOrNull { it.clave == d.clave } ?: return
+                val consola = Consolas.porId(j.consolaId) ?: return
+                titulo = if (d.tipo == TipoImagen.PORTADA) "Portada" else "Imagen grande"
+                sub = nombreDe(j)
+                busquedas = Fuentes.paraJuego(app, j, consola, d.tipo, nombreDe(j), c)
+            }
+            is Destino.DeTarjeta -> {
+                val cat = categorias.firstOrNull { it.id == d.id }
+                val consola = Consolas.porId(d.id)
+                titulo = "Imagen de la tarjeta"
+                sub = cat?.nombre ?: d.id
+                busquedas = Fuentes.paraTarjeta(app, d.id, consola?.bonito ?: sub, consola, c)
+            }
+        }
+        val fijas = listOf(
+            ImagenWeb(ARCHIVO, "", "Tus archivos", "Desde mis archivos"),
+            ImagenWeb(QUITAR, "", "Rissho", if (d is Destino.DeTarjeta) "Sin imagen (solo color)" else "La automática"),
+        )
+        val token = ++selectorToken
+        selector = Selector(titulo, sub, d, fijas, busquedas.map { it.nombre })
+        Sonidos.tocar(S.ABRIR)
+        for (bq in busquedas) alcance.launch {
+            val r = withContext(Dispatchers.IO) { try { bq.correr() } catch (e: Exception) { Fallas.anotar(e); emptyList() } }
+            val sel = selector ?: return@launch
+            if (token != selectorToken) return@launch
+            selector = sel.copy(
+                opciones = (sel.opciones + r).distinctBy { it.url },
+                pendientes = sel.pendientes - bq.nombre,
+                buscadas = if (r.isNotEmpty()) sel.buscadas + bq.nombre else sel.buscadas,
+            )
+        }
+    }
+
+    private fun manejarSelector(s: Selector, b: Boton) {
+        val n = s.opciones.size
+        val col = columnasSelector.coerceAtLeast(1)
+        fun ir(v: Int) { if (v in 0 until n && v != s.sel) { selector = s.copy(sel = v); Sonidos.tocar(S.FILA) } }
+        when (b) {
+            Boton.IZQ -> if (s.sel % col > 0) ir(s.sel - 1)
+            Boton.DER -> if (s.sel % col < col - 1) ir(s.sel + 1)
+            Boton.ARRIBA -> ir(s.sel - col)
+            Boton.ABAJO -> if (s.sel + col < n) ir(s.sel + col) else if (s.sel / col < (n - 1) / col) ir(n - 1)
+            Boton.A -> s.opciones.getOrNull(s.sel)?.let { elegirImagen(s, it) }
+            Boton.B, Boton.X -> { selector = null; Sonidos.tocar(S.VOLVER) }
+            else -> Unit
+        }
+    }
+
+    fun elegirImagen(s: Selector, img: ImagenWeb) {
+        when (img.url) {
+            ARCHIVO -> pedirImagen { uri -> if (uri != null) aplicarImagen(s.destino, uri.toString(), "Tus archivos", "") }
+            QUITAR -> quitarImagen(s.destino)
+            else -> aplicarImagen(s.destino, img.url, img.fuente, img.nombre)
+        }
+    }
+
+    private fun aplicarImagen(d: Destino, url: String, fuente: String, nombre: String) {
+        selector = null
+        Sonidos.tocar(S.ABRIR)
+        alcance.launch {
+            trabajo = "Guardando la imagen…"
+            val ahora = System.currentTimeMillis()
+            when (d) {
+                is Destino.DeJuego -> {
+                    val j = juegos.firstOrNull { it.clave == d.clave }
+                    if (j == null) { trabajo = null; return@launch }
+                    val letra = if (d.tipo == TipoImagen.PORTADA) "p" else "a"
+                    val destino = File(app.filesDir, "portadas/${j.consolaId}/${Portadas.hash(j.clave)}-$letra-$ahora.img")
+                    val ok = withContext(Dispatchers.IO) { Fuentes.guardar(app, url, destino) }
+                    trabajo = null
+                    if (!ok) { avisar("No pude bajar esa imagen. Prueba con otra."); return@launch }
+                    val previo = medios[j.clave] ?: Medios()
+                    val viejo = if (d.tipo == TipoImagen.PORTADA) previo.portada else previo.arte
+                    if (viejo != null && viejo.contains("-$letra-")) File(viejo).delete()
+                    medios = medios + (j.clave to if (d.tipo == TipoImagen.PORTADA) previo.copy(portada = destino.path) else previo.copy(arte = destino.path))
+                    val todo = medios
+                    launch(Dispatchers.IO) { almacen.guardarMedios(todo) }
+                    avisar(if (d.tipo == TipoImagen.PORTADA) "Listo: nueva portada para ${nombreDe(j)}" else "Listo: nueva imagen grande para ${nombreDe(j)}", sonido = false)
+                }
+                is Destino.DeTarjeta -> {
+                    val destino = File(app.filesDir, "tarjetas/${d.id}-$ahora.img")
+                    val ok = withContext(Dispatchers.IO) { Fuentes.guardar(app, url, destino) }
+                    trabajo = null
+                    if (!ok) { avisar("No pude bajar esa imagen. Prueba con otra."); return@launch }
+                    ajustesConsola[d.id]?.imagen?.let { File(it).delete() }
+                    val llena = fuente == "Tus archivos" || nombre == "Cuadrada"
+                    cambiarConsola(d.id) { it.copy(imagen = destino.path, imagenLlena = llena) }
+                    avisar("Listo: la tarjeta tiene imagen nueva", sonido = false)
+                }
+            }
+        }
+    }
+
+    private fun quitarImagen(d: Destino) {
+        selector = null
+        Sonidos.tocar(S.VOLVER)
+        when (d) {
+            is Destino.DeTarjeta -> {
+                ajustesConsola[d.id]?.imagen?.let { File(it).delete() }
+                cambiarConsola(d.id) { it.copy(imagen = null, imagenLlena = false) }
+                avisar("La tarjeta vuelve a su color", sonido = false)
+            }
+            is Destino.DeJuego -> {
+                val j = juegos.firstOrNull { it.clave == d.clave } ?: return
+                val consola = Consolas.porId(j.consolaId) ?: return
+                val letra = if (d.tipo == TipoImagen.PORTADA) "p" else "a"
+                val previo = medios[j.clave] ?: Medios()
+                val viejo = if (d.tipo == TipoImagen.PORTADA) previo.portada else previo.arte
+                if (viejo != null && viejo.contains("-$letra-")) File(viejo).delete()
+                alcance.launch {
+                    trabajo = "Buscando la imagen automática…"
+                    val auto = withContext(Dispatchers.IO) { Portadas.buscar(app, j, consola) }
+                    trabajo = null
+                    val actual = medios[j.clave] ?: Medios()
+                    val nuevo = if (d.tipo == TipoImagen.PORTADA) actual.copy(portada = auto?.portada) else actual.copy(arte = auto?.arte)
+                    medios = if (nuevo.portada == null && nuevo.arte == null) medios - j.clave else medios + (j.clave to nuevo)
+                    val todo = medios
+                    launch(Dispatchers.IO) { almacen.guardarMedios(todo) }
+                    avisar("Listo: vuelve la imagen automática", sonido = false)
+                }
+            }
+        }
+    }
+
+    // ---------- Cuentas de las plataformas de imágenes ----------
+
+    private val CUENTAS = listOf(
+        Triple("c_sgdb", "SteamGridDB: clave", "Gratis: steamgriddb.com › Preferencias › API"),
+        Triple("c_ssUsuario", "ScreenScraper: usuario", "Tu cuenta de screenscraper.fr"),
+        Triple("c_ssClave", "ScreenScraper: contraseña", "La contraseña de esa cuenta"),
+        Triple("c_ssDevId", "ScreenScraper: ID de desarrollador", "Se pide en el foro de ScreenScraper"),
+        Triple("c_ssDevClave", "ScreenScraper: clave de desarrollador", "Va junto al ID de desarrollador"),
+        Triple("c_igdbId", "IGDB: Client ID", "Gratis creando una app en dev.twitch.tv"),
+        Triple("c_igdbSecreto", "IGDB: Client Secret", "De la misma app de Twitch"),
+        Triple("c_tgdb", "TheGamesDB: clave", "Se pide en el foro de thegamesdb.net"),
+        Triple("c_rawg", "RAWG: clave", "Gratis en rawg.io/apidocs"),
+    )
+
+    fun menuCuentasParaFoto() = menuCuentas()
+
+    private fun menuCuentas(): Menu = Menu(
+        "Cuentas de imágenes", "Sin ellas igual hay libretro, Wikipedia y RetroArch. Lo más fácil: copia la clave y usa «Pegar».",
+        CUENTAS.map { (k, nombre, ayuda) ->
+            val v = almacen.prefs.getString(k, "") ?: ""
+            OpcionMenu(nombre, if (v.isBlank()) "Sin conectar. $ayuda" else "Guardada (termina en ${v.takeLast(4)})", marca = if (v.isBlank()) null else "Lista", cierra = false) {
+                teclado = Teclado(nombre, v, max = 160) { nuevo ->
+                    guardar { putString(k, nuevo.trim()) }
+                    rehacerMenu(menuCuentas())
+                }
+            }
+        } + OpcionMenu("Probar SteamGridDB", "Revisa que la clave funcione", cierra = false) {
+            alcance.launch {
+                val clave = almacen.prefs.getString("c_sgdb", "") ?: ""
+                if (clave.isBlank()) { avisar("Primero escribe o pega la clave de SteamGridDB."); return@launch }
+                trabajo = "Probando SteamGridDB…"
+                val ok = withContext(Dispatchers.IO) { Fuentes.probarSgdb(clave) }
+                trabajo = null
+                avisar(if (ok) "SteamGridDB funciona" else "SteamGridDB no aceptó la clave. Revísala.")
+            }
+        } + OpcionMenu("Volver", cierra = false) { menus = menus.dropLast(1) },
+    )
+
     // ---------- Teclado en pantalla ----------
 
     val FILAS_TECLADO = listOf("1234567890", "qwertyuiop", "asdfghjklñ", "zxcvbnm,.-")
 
     /** Tecla en (fila, col): letras, o "␣" espacio, "⌫" borrar, "✓" listo en la última fila. */
     fun tecla(fila: Int, col: Int): String = if (fila < 4) FILAS_TECLADO[fila][col].toString() else when (col) {
-        in 0..3 -> "␣"
-        in 4..6 -> "⌫"
+        in 0..2 -> "␣"
+        in 3..4 -> "⌫"
+        in 5..6 -> "📋"
         else -> "✓"
     }
+
+    /** Texto copiado (para pegar claves largas en vez de escribirlas con el mando). */
+    private fun pegar(): String = try {
+        app.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(app)?.toString()?.trim() ?: ""
+    } catch (_: Exception) { "" }
 
     /** Mueve o escribe en un teclado. Devuelve el teclado nuevo, o null si se apretó «Listo» o B. */
     fun moverTeclado(t: Teclado, b: Boton): Teclado? {
@@ -742,14 +954,15 @@ object Rissho {
             Boton.IZQ -> c = (c - 1).coerceAtLeast(0)
             Boton.DER -> c = (c + 1).coerceAtMost(9)
             Boton.X -> return t.copy(texto = t.texto.dropLast(1))
-            Boton.Y -> return t.copy(texto = (t.texto + " ").take(40))
+            Boton.Y -> return t.copy(texto = (t.texto + " ").take(t.max))
             Boton.START -> return null
             Boton.A -> {
                 return when (val k = tecla(f, c)) {
-                    "␣" -> t.copy(texto = (t.texto + " ").take(40))
+                    "␣" -> t.copy(texto = (t.texto + " ").take(t.max))
                     "⌫" -> t.copy(texto = t.texto.dropLast(1))
+                    "📋" -> pegar().let { p -> if (p.isEmpty()) { avisar("No hay nada copiado para pegar.", sonido = false); t } else t.copy(texto = (t.texto + p).take(t.max)) }
                     "✓" -> null
-                    else -> t.copy(texto = (t.texto + if (t.texto.isEmpty() || t.texto.endsWith(" ")) k.uppercase() else k).take(40))
+                    else -> t.copy(texto = (t.texto + if (t.max <= 40 && (t.texto.isEmpty() || t.texto.endsWith(" "))) k.uppercase() else k).take(t.max))
                 }
             }
             else -> return t
@@ -837,6 +1050,7 @@ object Rissho {
         if (!silencio || soloConsola != null) sinPortada.removeAll { soloConsola == null || it.startsWith("$soloConsola/") }
         val pendientes = juegos.filter { (soloConsola == null || it.consolaId == soloConsola) && it.clave !in medios && it.clave !in sinPortada }
         if (pendientes.isEmpty()) { if (!silencio) avisar("Todas las portadas que hay en internet ya están.", sonido = false); return }
+        val claves = Fuentes.claves(almacen.prefs)
         portadasJob = alcance.launch {
             val permiso = Semaphore(4)
             var hechas = 0
@@ -847,10 +1061,19 @@ object Rissho {
                     async {
                         permiso.withPermit {
                             val consola = Consolas.porId(j.consolaId)
-                            val m = try { consola?.let { Portadas.buscar(app, j, it) } } catch (e: Exception) { Fallas.anotar(e); null }
+                            var m = try { consola?.let { Portadas.buscar(app, j, it) } } catch (e: Exception) { Fallas.anotar(e); null }
+                            // Sin caja en libretro (Switch, PS3...): la primera de tus plataformas o la de Wikipedia.
+                            if (m?.portada == null && consola != null) try {
+                                Fuentes.portadaDeRespaldo(j, consola, claves)?.let { img ->
+                                    val f = File(app.filesDir, "portadas/${consola.id}/${Portadas.hash(j.clave)}-p.png")
+                                    val arte = m?.arte
+                                    if (Fuentes.guardar(app, img.url, f)) m = Medios(f.path, arte)
+                                }
+                            } catch (e: Exception) { Fallas.anotar(e) }
+                            val hallado = m
                             withContext(Dispatchers.Main) {
                                 hechas++
-                                if (m != null) { nuevas[j.clave] = m; halladas++ } else sinPortada += j.clave
+                                if (hallado != null) { nuevas[j.clave] = hallado; halladas++ } else sinPortada += j.clave
                                 trabajo = "Portadas: $hechas de ${pendientes.size}"
                                 if (nuevas.size >= 8) { medios = medios + nuevas; nuevas.clear() }
                             }
@@ -928,6 +1151,8 @@ object Rissho {
                 guardar { putBoolean("portadasAuto", portadasAuto) }
                 if (portadasAuto) descargarPortadas()
             },
+            FilaAjuste("Cuentas de imágenes", Fuentes.claves(almacen.prefs).let { c -> listOf(c.conSgdb, c.conSs, c.conIgdb, c.conTgdb, c.conRawg).count { it } }.let { if (it == 0) "Ninguna" else "$it conectadas" },
+                "Claves gratis de SteamGridDB, ScreenScraper, IGDB, TheGamesDB y RAWG para tener más portadas, artes e íconos. Sin ellas igual se usan libretro, Wikipedia y RetroArch.") { abrirMenu(menuCuentas()) },
             FilaAjuste("Descargar portadas que faltan", "", "Vuelve a buscar en internet las portadas de los juegos que no tienen.") { descargarPortadas() },
             FilaAjuste("Tu nombre", perfil.ifEmpty { "Sin nombre" }, "El nombre que aparece arriba a la izquierda.") {
                 teclado = Teclado("Tu nombre", perfil) { n -> perfil = n.trim(); guardar { putString("perfil", perfil) } }

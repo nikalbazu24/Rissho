@@ -35,6 +35,13 @@ class MainActivity : ComponentActivity() {
         alElegirCarpeta = null
     }
 
+    private var alElegirImagen: ((Uri?) -> Unit)? = null
+
+    private val elegirImagen = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        alElegirImagen?.invoke(uri)
+        alElegirImagen = null
+    }
+
     private val pedirPermiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         alPermiso?.invoke(ok)
         alPermiso = null
@@ -49,6 +56,10 @@ class MainActivity : ComponentActivity() {
         Rissho.pedirCarpeta = { alListo ->
             alElegirCarpeta = alListo
             try { elegirCarpeta.launch(null) } catch (e: Exception) { alElegirCarpeta = null; Rissho.avisar("Android no dejó abrir el selector de carpetas.") }
+        }
+        Rissho.pedirImagen = { alListo ->
+            alElegirImagen = alListo
+            try { elegirImagen.launch(arrayOf("image/*")) } catch (e: Exception) { alElegirImagen = null; Rissho.avisar("Android no dejó abrir tus archivos.") }
         }
         Rissho.pedirPermisoImagenes = { alListo ->
             val permiso = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE

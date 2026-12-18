@@ -1,3 +1,13 @@
+## Rissho 1.0.5
+
+**Agregado: imágenes desde las plataformas de scraping**
+- Cada juego (botón X) tiene «Cambiar la portada» y «Cambiar la imagen grande». Se abre un selector que busca a la vez en libretro (todas las regiones), Wikipedia y, si las conectas, SteamGridDB, ScreenScraper, IGDB, TheGamesDB y RAWG. Las imágenes van apareciendo a medida que llegan.
+- Cada tarjeta de la cinta (consolas, Recientes, Favoritos, Apps y «Tus juegos») tiene «Cambiar la imagen de la tarjeta»: fotos de la consola, íconos de RetroArch, logos e imágenes de Wikipedia y de tus plataformas. También «Ajuste de la imagen» (llena o centrada) y «Cambiar el color» en todas.
+- En el selector también está «Desde mis archivos» y la opción de volver a la imagen automática.
+- Ajustes › «Cuentas de imágenes» para guardar las claves gratis de cada plataforma (con «Probar SteamGridDB»).
+- El teclado en pantalla tiene la tecla «Pegar», para no escribir claves largas con el mando.
+- Si libretro no tiene la caja de un juego (Switch, PS3 y otras), Rissho busca una portada de respaldo en tus plataformas o en Wikipedia.
+
 ## Rissho 1.0.4
 
 **Corregido**

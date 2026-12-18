@@ -42,6 +42,9 @@ data class Categoria(
     val tinta: Long,
     val tipo: TipoCategoria,
     val items: List<Item>,
+    /** Imagen elegida para la tarjeta (ruta) y si la llena entera. */
+    val imagen: String? = null,
+    val llena: Boolean = false,
 )
 
 /** Una opción de un menú (opciones de un juego, de una consola, elegir emulador...). */
@@ -58,7 +61,27 @@ data class OpcionMenu(
 data class Menu(val titulo: String, val subtitulo: String? = null, val opciones: List<OpcionMenu>, val sel: Int = 0)
 
 /** Teclado en pantalla para escribir con el mando. */
-data class Teclado(val titulo: String, val texto: String, val fila: Int = 1, val col: Int = 0, val alListo: (String) -> Unit)
+data class Teclado(val titulo: String, val texto: String, val fila: Int = 1, val col: Int = 0, val max: Int = 40, val alListo: (String) -> Unit)
+
+/** Qué imagen se está eligiendo en el selector. */
+sealed interface Destino {
+    data class DeJuego(val clave: String, val tipo: cl.nikalbazu.rissho.data.TipoImagen) : Destino
+    data class DeTarjeta(val id: String) : Destino
+}
+
+/**
+ * Selector de imágenes: lo encontrado en todas las plataformas, más «Desde mis archivos» y «Volver a la de siempre».
+ * [pendientes]: plataformas que todavía están buscando.
+ */
+data class Selector(
+    val titulo: String,
+    val subtitulo: String,
+    val destino: Destino,
+    val opciones: List<cl.nikalbazu.rissho.data.ImagenWeb>,
+    val pendientes: List<String>,
+    val sel: Int = 0,
+    val buscadas: List<String> = emptyList(),
+)
 
 /** Una fila de Ajustes. */
 data class FilaAjuste(val titulo: String, val valor: String = "", val ayuda: String, val accion: () -> Unit)

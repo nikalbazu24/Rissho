@@ -38,6 +38,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -126,11 +128,20 @@ private fun TarjetaConsola(c: Categoria, modifier: Modifier, activo: Boolean, el
     ) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(c.color)), contentAlignment = Alignment.Center) {
-                val t = c.corto
-                Text(
-                    t, color = Color(c.tinta), fontFamily = Fredoka, fontWeight = FontWeight.Bold,
-                    fontSize = when { t.length <= 4 -> 26.sp; t.length <= 6 -> 21.sp; else -> 16.sp }, maxLines = 1,
-                )
+                val img = c.imagen
+                if (img != null) {
+                    AsyncImage(
+                        model = java.io.File(img), contentDescription = c.nombre,
+                        modifier = if (c.llena) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(10.dp),
+                        contentScale = if (c.llena) ContentScale.Crop else ContentScale.Fit,
+                    )
+                } else {
+                    val t = c.corto
+                    Text(
+                        t, color = Color(c.tinta), fontFamily = Fredoka, fontWeight = FontWeight.Bold,
+                        fontSize = when { t.length <= 4 -> 26.sp; t.length <= 6 -> 21.sp; else -> 16.sp }, maxLines = 1,
+                    )
+                }
             }
             val n = c.items.size
             val unidad = when (c.tipo) { TipoCategoria.APPS -> if (n == 1) "app" else "apps"; else -> if (n == 1) "juego" else "juegos" }

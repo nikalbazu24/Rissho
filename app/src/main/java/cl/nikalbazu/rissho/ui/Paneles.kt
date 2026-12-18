@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -129,8 +130,9 @@ fun TecladoPanel(t: Teclado, modifier: Modifier, mostrarTitulo: Boolean, alTocar
                 if (f < 4) {
                     for (c in 0..9) Tecla(Rissho.tecla(f, c).uppercase(), Modifier.weight(1f), t.fila == f && t.col == c) { alTocar(f, c) }
                 } else {
-                    Tecla("Espacio", Modifier.weight(4f), t.fila == 4 && t.col in 0..3) { alTocar(4, 0) }
-                    Tecla("Borrar", Modifier.weight(3f), t.fila == 4 && t.col in 4..6) { alTocar(4, 4) }
+                    Tecla("Espacio", Modifier.weight(3f), t.fila == 4 && t.col in 0..2) { alTocar(4, 0) }
+                    Tecla("Borrar", Modifier.weight(2f), t.fila == 4 && t.col in 3..4) { alTocar(4, 3) }
+                    Tecla("Pegar", Modifier.weight(2f), t.fila == 4 && t.col in 5..6) { alTocar(4, 5) }
                     Tecla("Listo", Modifier.weight(3f), t.fila == 4 && t.col in 7..9, principal = true) { alTocar(4, 7) }
                 }
             }
@@ -179,6 +181,66 @@ fun Lanzando() {
         Column(Modifier.align(Alignment.BottomStart).padding(start = 64.dp, bottom = 60.dp)) {
             Text("Abriendo", color = Color(0xE6FFFFFF), fontFamily = Sora, fontSize = 20.sp)
             Text(item.titulo, color = Color.White, fontFamily = Fredoka, fontWeight = FontWeight.Bold, fontSize = 64.sp, lineHeight = 66.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Selector de imágenes: todo lo que encontraron las plataformas, para elegir con el mando o con el dedo. */
+@Composable
+fun SelectorImagenes() {
+    val s = Rissho.selector ?: return
+    val p = LocalPaleta.current
+    val forma = RoundedCornerShape(32.dp)
+    val estado = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val cols = 5
+    Rissho.columnasSelector = cols
+    LaunchedEffect(s.sel) { estado.animateScrollToItem((s.sel - cols).coerceAtLeast(0)) }
+    val proporcion = when (val d = s.destino) {
+        is cl.nikalbazu.rissho.estado.Destino.DeJuego -> if (d.tipo == cl.nikalbazu.rissho.data.TipoImagen.PORTADA) 0.75f else 16f / 9f
+        is cl.nikalbazu.rissho.estado.Destino.DeTarjeta -> 1f
+    }
+    Box(Modifier.fillMaxSize().background(Color(0x66101430)).toque { Rissho.boton(cl.nikalbazu.rissho.estado.Boton.B) }, contentAlignment = Alignment.Center) {
+        Column(Modifier.width(1120.dp).height(640.dp).shadow(30.dp, forma, ambientColor = p.sombra, spotColor = p.sombra).background(p.vidrio, forma).toque { }.padding(26.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(s.titulo, color = p.tinta, fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 26.sp)
+                Spacer(Modifier.width(14.dp))
+                Text(s.subtitulo, color = p.suave, fontFamily = Fredoka, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("✚ elegir    A usar esta    B cerrar", color = p.suave, fontFamily = Sora, fontSize = 13.sp)
+            }
+            val estadoTexto = when {
+                s.pendientes.isNotEmpty() -> "Buscando en ${s.pendientes.joinToString(", ")}…"
+                s.opciones.size <= 2 -> "No encontré imágenes en internet. Puedes usar una de tus archivos o conectar más plataformas en Ajustes › Cuentas de imágenes."
+                else -> "${s.opciones.size - 2} imágenes de ${s.buscadas.joinToString(", ")}"
+            }
+            Text(estadoTexto, Modifier.padding(top = 4.dp, bottom = 14.dp), color = if (s.pendientes.isNotEmpty()) Azul else p.suave, fontFamily = Sora, fontSize = 14.sp)
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols), Modifier.fillMaxWidth().weight(1f), state = estado,
+                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+            ) {
+                items(s.opciones.size) { i ->
+                    val img = s.opciones[i]
+                    val sel = i == s.sel
+                    Column(Modifier.toque { Rissho.selector = s.copy(sel = i); Rissho.elegirImagen(s, img) }) {
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(proporcion).anillo(sel, 18.dp).clip(RoundedCornerShape(18.dp)).background(p.chip),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            when (img.url) {
+                                Rissho.ARCHIVO -> Icono(Trazos.CARPETA, p.tinta, 40.dp)
+                                Rissho.QUITAR -> Icono("M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M6 6l12 12", p.tinta, 40.dp)
+                                else -> coil.compose.AsyncImage(
+                                    model = img.miniatura.ifEmpty { img.url }, contentDescription = img.nombre,
+                                    modifier = Modifier.fillMaxSize().padding(if (img.fuente == "RetroArch" || img.fuente == "Rissho") 12.dp else 0.dp),
+                                    contentScale = if (img.fuente == "RetroArch" || img.fuente == "Rissho") androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop,
+                                )
+                            }
+                        }
+                        Text(img.fuente, Modifier.padding(top = 6.dp), color = if (sel) Azul else p.tinta, fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                        if (img.nombre.isNotEmpty()) Text(img.nombre, color = p.suave, fontFamily = Sora, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
         }
     }
 }

@@ -59,16 +59,16 @@ object Portadas {
         return p * 1000 + nombre.length
     }
 
-    /** Carpeta (Named_Boxarts, Named_Snaps) -> nombre normalizado -> nombre real del archivo. Se guarda 30 días. */
+    /** Carpeta (Named_Boxarts, Named_Snaps, Named_Titles) -> nombre normalizado -> nombre real del archivo. Se guarda 30 días. */
     @Synchronized
-    private fun indice(ctx: Context, sistema: String): Map<String, Map<String, String>> {
+    fun indice(ctx: Context, sistema: String): Map<String, Map<String, String>> {
         indices[sistema]?.let { return it }
-        val cache = File(carpeta(ctx, "indices"), hash(sistema) + ".json")
+        val cache = File(carpeta(ctx, "indices"), hash(sistema + "|v2") + ".json")
         val crudo: Map<String, List<String>> = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < 30L * 24 * 3600 * 1000) {
             leerIndice(cache.readText())
         } else {
             val nuevo = HashMap<String, List<String>>()
-            for (dir in listOf("Named_Boxarts", "Named_Snaps")) nuevo[dir] = listarLibretro(sistema, dir) ?: listarGithub(sistema, dir) ?: emptyList()
+            for (dir in listOf("Named_Boxarts", "Named_Snaps", "Named_Titles")) nuevo[dir] = listarLibretro(sistema, dir) ?: listarGithub(sistema, dir) ?: emptyList()
             if (nuevo.values.any { it.isNotEmpty() }) {
                 val o = JSONObject()
                 for ((k, v) in nuevo) o.put(k, JSONArray(v))
@@ -92,6 +92,16 @@ object Portadas {
         val o = JSONObject(s)
         o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } } }
     } catch (_: Exception) { emptyMap() }
+
+    /** Todos los nombres de una carpeta de libretro (para ver otras regiones y versiones del mismo juego). */
+    @Synchronized
+    fun nombres(ctx: Context, sistema: String, dir: String): List<String> {
+        indice(ctx, sistema)
+        val cache = File(carpeta(ctx, "indices"), hash(sistema + "|v2") + ".json")
+        return if (cache.exists()) leerIndice(cache.readText())[dir].orEmpty() else emptyList()
+    }
+
+    fun urlLibretro(sistema: String, dir: String, nombre: String) = "$LIBRETRO/${codificar(sistema)}/$dir/${codificar(nombreArchivo(nombre))}.png"
 
     private fun listarLibretro(sistema: String, dir: String): List<String>? {
         val html = texto("$LIBRETRO/${codificar(sistema)}/$dir/") ?: return null

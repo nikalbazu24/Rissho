@@ -37,6 +37,7 @@ fun Raiz() {
                     }
                 }
                 Menus()
+                SelectorImagenes()
                 TecladoFlotante()
                 Lanzando()
                 Aviso()

@@ -58,6 +58,10 @@ data class AjustesConsola(
     val color: Long = 0L,
     /** Ver también los juegos ocultos de esta consola. */
     val verOcultos: Boolean = false,
+    /** Imagen propia de la tarjeta (ruta dentro de la app) o null = solo color y nombre. */
+    val imagen: String? = null,
+    /** La imagen llena toda la tarjeta (true) o va centrada sobre el color (false, para íconos y fotos recortadas). */
+    val imagenLlena: Boolean = false,
 )
 
 enum class Orden(val texto: String) {

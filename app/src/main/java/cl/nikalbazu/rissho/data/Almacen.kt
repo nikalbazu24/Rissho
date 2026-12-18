@@ -123,6 +123,8 @@ class Almacen(ctx: Context) {
             v.nombre?.let { put("n", it) }
             if (v.color != 0L) put("c", v.color)
             if (v.verOcultos) put("v", true)
+            v.imagen?.let { put("i", it) }
+            if (v.imagenLlena) put("l", true)
         })
         escribir("consolas.json", o.toString())
     }
@@ -138,6 +140,7 @@ class Almacen(ctx: Context) {
                     orden = runCatching { Orden.valueOf(v.optString("o", "NOMBRE")) }.getOrDefault(Orden.NOMBRE),
                     oculta = v.optBoolean("h"), nombre = v.optString("n", "").takeIf { it.isNotEmpty() },
                     color = v.optLong("c", 0L), verOcultos = v.optBoolean("v"),
+                    imagen = v.optString("i", "").takeIf { it.isNotEmpty() }, imagenLlena = v.optBoolean("l"),
                 )
             }
         } catch (_: Exception) { emptyMap() }

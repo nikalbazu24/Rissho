@@ -119,7 +119,35 @@ class FotosTest {
 
     @Test fun sin_juegos() { Rissho.juegos = emptyList(); Rissho.datos = emptyMap(); Rissho.carpetas = emptyList(); Rissho.ci = 0; foto("15_sin_juegos") }
 
-    @Test fun menu_color() { Rissho.zona = Zona.CONSOLAS; Rissho.boton(Boton.X); repeat(3) { Rissho.boton(Boton.ABAJO) }; Rissho.boton(Boton.A); foto("16_menu_color") }
+    @Test fun menu_color() { Rissho.zona = Zona.CONSOLAS; Rissho.boton(Boton.X); repeat(4) { Rissho.boton(Boton.ABAJO) }; Rissho.boton(Boton.A); foto("16_menu_color") }
 
     @Test fun dock() { Rissho.zona = Zona.DOCK; Rissho.di = 1; Rissho.tema = Tema.NOCHE; foto("14_dock_noche") }
+
+    @Test fun selector_imagenes() {
+        val web = cl.nikalbazu.rissho.data.ImagenWeb
+        Rissho.selector = cl.nikalbazu.rissho.estado.Selector(
+            "Portada", "Marea Lunar",
+            cl.nikalbazu.rissho.estado.Destino.DeJuego("gba/Marea Lunar.zip", cl.nikalbazu.rissho.data.TipoImagen.PORTADA),
+            listOf(
+                web(Rissho.ARCHIVO, "", "Tus archivos", "Desde mis archivos"), web(Rissho.QUITAR, "", "Rissho", "La automática"),
+                web("a", "", "libretro", "USA"), web("b", "", "libretro", "Europa"), web("c", "", "SteamGridDB", "Cuadrada"),
+                web("d", "", "Wikipedia", "Portada"), web("e", "", "IGDB", ""),
+            ),
+            listOf("ScreenScraper", "TheGamesDB"), sel = 2, buscadas = listOf("libretro", "SteamGridDB", "Wikipedia", "IGDB"),
+        )
+        foto("17_selector_imagenes")
+    }
+
+    @Test fun tarjeta_con_imagen() {
+        val ctx = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val f = java.io.File(ctx.filesDir, "tarjetas/gba-1.img").apply { parentFile?.mkdirs() }
+        ctx.assets.open("consolas/gba.webp").use { i -> f.outputStream().use { i.copyTo(it) } }
+        Rissho.ajustesConsola = Rissho.ajustesConsola + ("gba" to cl.nikalbazu.rissho.data.AjustesConsola(imagen = f.path))
+        Rissho.zona = Zona.CONSOLAS
+        Rissho.ci = Rissho.categorias.indexOfFirst { it.id == "gba" }
+        Rissho.boton(Boton.X)
+        foto("18_tarjeta_con_imagen")
+    }
+
+    @Test fun cuentas() { Rissho.pantalla = Pantalla.AJUSTES; Rissho.abrirMenu(Rissho.menuCuentasParaFoto()); foto("19_cuentas") }
 }

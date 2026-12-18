@@ -41,6 +41,8 @@ data class Consola(
     val carpetasSonJuegos: Boolean = false,
     /** Nombre del sistema en libretro, para descargar portadas. */
     val libretro: String? = null,
+    /** Nombre del ícono de la consola en los paquetes de RetroArch. */
+    val icono: String? = null,
 ) {
     /** El emulador que recomendamos instalar si no hay ninguno. */
     val sugerido: String get() = comandos.firstOrNull { !it.abreApp }?.nombre ?: "un emulador"
@@ -199,14 +201,17 @@ object Consolas {
             val cmds = j.getJSONArray("cmds").let { a ->
                 (0 until a.length()).map { a.getJSONArray(it).let { c -> Comando(c.getString(0), c.getString(1)) } }
             }
-            lista += crear(id, j.getString("nombre"), ext, cmds, j.optString("libretro", "").takeIf { it.isNotEmpty() && it != "null" })
+            lista += crear(
+                id, j.getString("nombre"), ext, cmds, j.optString("libretro", "").takeIf { it.isNotEmpty() && it != "null" },
+                j.optString("icono", "").takeIf { it.isNotEmpty() && it != "null" },
+            )
         }
         todas = lista.sortedWith(compareBy<Consola>({ ORDEN.indexOf(it.id).let { p -> if (p < 0) 999 else p } }, { it.bonito }))
         indice = null
         cargado = true
     }
 
-    private fun crear(id: String, completo: String, ext: Set<String>, cmds: List<Comando>, libretro: String?): Consola {
+    private fun crear(id: String, completo: String, ext: Set<String>, cmds: List<Comando>, libretro: String?, icono: String?): Consola {
         val v = VISUALES[id]
         val bonito = v?.bonito ?: BONITOS[id] ?: completo
         val color = v?.color ?: colorDe(id)
@@ -214,7 +219,7 @@ object Consolas {
             id = id, corto = v?.corto ?: cortoDe(completo), bonito = bonito,
             carpetas = (listOf(id) + (v?.alias ?: emptyList()) + (ALIAS[id] ?: emptyList())).distinct(),
             extensiones = ext, color = color, tinta = v?.tinta?.takeIf { it != 0L } ?: tintaPara(color),
-            comandos = cmds, carpetasSonJuegos = v?.carpetasJuegos ?: false, libretro = libretro,
+            comandos = cmds, carpetasSonJuegos = v?.carpetasJuegos ?: false, libretro = libretro, icono = icono ?: libretro,
         )
     }
 
