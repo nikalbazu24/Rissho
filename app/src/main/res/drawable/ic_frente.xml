@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de Rissho: tres tarjetas de consola en fila sobre una ola (la plaza y la cinta). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55"
+        android:pathData="M30,36h12a5,5 0 0 1 5,5v12a5,5 0 0 1 -5,5h-12a5,5 0 0 1 -5,-5v-12a5,5 0 0 1 5,-5z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M48,30h14a6,6 0 0 1 6,6v18a6,6 0 0 1 -6,6h-14a6,6 0 0 1 -6,-6v-18a6,6 0 0 1 6,-6z" />
+    <path android:fillColor="#FFD166"
+        android:pathData="M55,38l2.2,4.4 4.8,0.7 -3.5,3.4 0.8,4.8 -4.3,-2.3 -4.3,2.3 0.8,-4.8 -3.5,-3.4 4.8,-0.7z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55"
+        android:pathData="M68,36h12a5,5 0 0 1 5,5v12a5,5 0 0 1 -5,5h-12a5,5 0 0 1 -5,-5v-12a5,5 0 0 1 5,-5z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M27,72c7,-5 14,-5 21,0s14,5 21,0 9,-4 13,-2" />
+</vector>

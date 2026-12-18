@@ -1,0 +1,19 @@
+## Rissho: la primera versión
+
+Rissho es un frontend nuevo para consolas Android de una pantalla (Odin 2 Portal y parecidas). Junta lo mejor de los bocetos «Plaza» y «Cinta»: tarjetas de consola en una cinta, tus juegos en fila, cuadrícula o lista, y una tarjeta con el detalle del juego.
+
+**Lo que trae**
+- Cinta de consolas con Recientes, Favoritos, cada consola con juegos y tus Apps (sirve como pantalla de inicio de la consola).
+- Tres formas de ver los juegos: fila de portadas (de entrada), cuadrícula o lista con foco fijo (Ajustes › Vista de los juegos).
+- Opciones con el botón X en **cada juego** (jugar, seguir la partida, favorito, emulador propio, cambiar nombre, portada, ocultar, información) y en **cada consola** (emulador, orden, nombre, color, buscar juegos, bajar portadas, juegos ocultos, esconder la consola).
+- Abre los juegos con los mismos emuladores que Origami y ES-DE (casi 200 consolas: Austral, Eden, NetherSX2, PPSSPP, melonDS, RetroArch, Navia XP para fan games…).
+- Portadas y capturas automáticas desde libretro, gratis y sin cuentas.
+- Tema de día y de noche (automático según la hora; botón Y para cambiarlo al tiro), sonidos al moverte y música de fondo con tus canciones.
+- Actividad (horas de la semana, racha y lo que más juegas), capturas de pantalla, buscador con teclado para el mando.
+- Reporte de fallas automático al Drive de Nicolás y actualizador dentro de la app.
+
+**Qué probar en la Odin 2 Portal**
+1. Elige tu carpeta de juegos en la bienvenida y revisa que aparezcan tus consolas.
+2. Abre un juego de cada consola que uses y vuelve: las horas deben sumarse.
+3. Aprieta X sobre un juego y sobre una consola, y prueba las opciones.
+4. Cambia la vista de juegos en Ajustes y el tema con Y.
