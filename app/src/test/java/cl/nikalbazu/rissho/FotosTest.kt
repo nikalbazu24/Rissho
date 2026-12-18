@@ -124,7 +124,7 @@ class FotosTest {
     @Test fun dock() { Rissho.zona = Zona.DOCK; Rissho.di = 1; Rissho.tema = Tema.NOCHE; foto("14_dock_noche") }
 
     @Test fun selector_imagenes() {
-        val web = cl.nikalbazu.rissho.data.ImagenWeb
+        fun web(u: String, m: String, f: String, n: String) = cl.nikalbazu.rissho.data.ImagenWeb(u, m, f, n)
         Rissho.selector = cl.nikalbazu.rissho.estado.Selector(
             "Portada", "Marea Lunar",
             cl.nikalbazu.rissho.estado.Destino.DeJuego("gba/Marea Lunar.zip", cl.nikalbazu.rissho.data.TipoImagen.PORTADA),
