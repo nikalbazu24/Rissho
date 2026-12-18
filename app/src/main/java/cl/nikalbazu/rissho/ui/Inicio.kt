@@ -355,7 +355,8 @@ private fun Ayuda(modifier: Modifier) {
 @Composable
 private fun Pistas(modifier: Modifier) {
     val p = LocalPaleta.current
-    val textos = when (Rissho.zona) {
+    val vacia = Rissho.categoria?.items?.isEmpty() == true
+    val textos = if (vacia && Rissho.zona != Zona.DOCK) listOf("A elegir carpeta de juegos", "◀ ▶ consola", "X opciones", "Y día o noche") else when (Rissho.zona) {
         Zona.DOCK -> listOf("◀ ▶ moverse", "A abrir", "▼ volver")
         Zona.CONSOLAS -> listOf("◀ ▶ consola", "▼ juegos", "X opciones de la consola", "Y día o noche")
         Zona.JUEGOS -> when (Rissho.vista) {

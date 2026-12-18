@@ -1,3 +1,8 @@
+## Rissho 1.0.4
+
+**Corregido**
+- Con la cinta vacía, la ayuda de abajo dice «A elegir carpeta de juegos» en vez de «A jugar».
+
 ## Rissho 1.0.3
 
 **Corregido**
