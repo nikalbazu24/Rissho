@@ -55,9 +55,10 @@ data class OpcionMenu(
     val marca: String? = null,
     /** Si es false, elegirla deja el menú abierto (para submenús o ajustes que se cambian ahí mismo). */
     val cierra: Boolean = true,
-    val accion: (() -> Unit)? = null,
     /** Para opciones con valor («Tamaño: 2 × 2»): ◀ ▶ lo cambian sin cerrar el menú. */
     val cambiar: ((Int) -> Unit)? = null,
+    /** Va al final para poder escribirla como `OpcionMenu("Texto") { ... }`. */
+    val accion: (() -> Unit)? = null,
 )
 
 /** [lado]: 0 al centro, -1 pegado a la izquierda, 1 a la derecha (para ver la pieza que se está cambiando). */

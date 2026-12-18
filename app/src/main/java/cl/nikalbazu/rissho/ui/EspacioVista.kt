@@ -410,7 +410,7 @@ fun PiezaVista(pz: Pieza, pw: Float, ph: Float, forma: Shape = FormaPieza(pz.for
                 val tinta = tintaSobre(col)
                 Box(Modifier.fillMaxSize().background(Color(col)))
                 val tam = c.fs(kotlin.math.sqrt(c.iw * c.ih) * 0.14f, 13f, 30f)
-                Box(c.relleno, contentAlignment = if (c.centrada) Alignment.Center else Alignment.TopStart) {
+                Box(c.relleno, contentAlignment = when { c.centrada -> Alignment.Center; pz.forma == Forma.PILDORA -> Alignment.CenterStart; else -> Alignment.TopStart }) {
                     T(pz.texto, tam, tinta, FontWeight.Medium, lineas = max(1, floor(c.ih / (tam * 1.18f)).toInt()), centro = c.centrada)
                 }
             }
@@ -426,7 +426,12 @@ fun modeloImagen(ref: String): Any = if (ref.startsWith("file:///android_asset")
 
 @Composable
 private fun Insignia(t: String, c: Caja) {
-    val m = if (c.redonda) (c.md * 0.2f) else 10f
+    val m = when {
+        c.redonda -> c.md * 0.2f
+        c.pz.forma == Forma.RECTA -> 10f
+        c.pz.forma == Forma.PILDORA -> c.md * 0.16f + 6
+        else -> c.md * 0.09f + 6
+    }
     Text(t, Modifier.offset(m.dp, m.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xB8101428)).padding(horizontal = 8.dp, vertical = 3.dp),
         color = Color.White, fontFamily = Fredoka, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
 }

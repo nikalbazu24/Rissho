@@ -1,3 +1,9 @@
+## Rissho 1.0.10
+
+**Corregido**
+- Las opciones de todos los menús (botón X) vuelven a funcionar bien: en la 1.0.9 algunas no hacían nada.
+- La etiqueta «Seguir jugando» ya no se corta en la esquina redondeada, y las notas en forma de píldora quedan centradas.
+
 ## Rissho 1.0.9
 
 **Agregado: tu espacio personal**
